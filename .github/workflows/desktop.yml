@@ -1,7 +1,8 @@
 name: Desktop-App bauen
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['index.html', 'three.min.js', 'desktop/**', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: write
