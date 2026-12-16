@@ -186,7 +186,26 @@ const mkOf=c=>C2M[c]||'OE';
 const FUELS={mgo:{n:'Marinediesel (MGO)',p:690,e:1,co2:3.2},hfo:{n:'Schweröl (mit Scrubber)',p:435,e:1.06,co2:3.11},lng:{n:'Flüssigerdgas (LNG)',p:860,e:.87,co2:2.95},blng:{n:'Bio-LNG',p:1850,e:.87,co2:.25},meoh:{n:'Methanol (fossil)',p:440,e:2.12,co2:1.38},gmeoh:{n:'Grünes Methanol',p:1080,e:2.12,co2:.12}};
 const ENGINES={mgo:{n:'Dieselelektrisch (MGO)',fuels:['mgo'],cost:0,tech:1,d:'Bewährt und günstig in der Anschaffung, aber teurer Treibstoff.'},hfo:{n:'Schweröl mit Scrubber',fuels:['hfo','mgo'],cost:14,tech:1.05,d:'Billigster Treibstoff. In vielen Häfen ist Scrubber-Waschwasser verboten, dort läuft das Schiff auf MGO. Schlecht fürs Image.'},lng:{n:'LNG Dual-Fuel',fuels:['lng','blng','mgo'],cost:62,tech:1.18,d:'Weniger Schadstoffe. Braucht alle 14 Tage einen Hafen mit LNG-Bunker. Mit Bio-LNG fast klimaneutral.'},meoh:{n:'Methanol Dual-Fuel',fuels:['meoh','gmeoh','mgo'],cost:48,tech:1.25,d:'Zukunftstauglich mit grünem Methanol. Nur wenige Bunkerhäfen, grosser Tankbedarf.'}};
 
-const CATS={i:{n:'Innenkabine',ppd:82,per:.68,cost:3300},o:{n:'Aussenkabine',ppd:100,per:1.4,cost:3600},b:{n:'Balkonkabine',ppd:131,per:1.36,cost:4700},f:{n:'Familienkabine',ppd:114,per:.85,ber:4,cost:4600},j:{n:'Junior-Suite',ppd:200,per:.85,cost:6600},s:{n:'Suite',ppd:325,per:.52,cost:8600},p:{n:'Owner-Suite',ppd:640,per:.22,cost:12500}};
+const CATS={i:{n:'Innenkabine',ppd:82},o:{n:'Aussenkabine',ppd:100},b:{n:'Balkonkabine',ppd:131},f:{n:'Familienkabine',ppd:112},j:{n:'Junior-Suite',ppd:200},s:{n:'Suite',ppd:325},p:{n:'Owner-Suite',ppd:640}};
+// Kabinentypen mit fester Grösse. w = Breite, d = Tiefe in Feldern zu 3 m, b = Betten, m2 = Wohnfläche, bal = Balkon m², pf = Preisfaktor in der Klasse, win = braucht Fenster
+const CABT={
+i0:{c:'i',n:'Einzel-Innenkabine',w:1,d:1,b:1,m2:8,pf:1.35,x:'Für Alleinreisende, 1 Bett'},
+i1:{c:'i',n:'Innenkabine Classic',w:1,d:2,b:2,m2:15,pf:1,x:'Doppelbett, Dusche, Schreibtisch'},
+i2:{c:'i',n:'Innenkabine Gross',w:2,d:2,b:4,m2:30,pf:.86,x:'Doppelbett und zwei Oberbetten'},
+i3:{c:'i',n:'Innenkabine barrierefrei',w:2,d:2,b:2,m2:30,pf:1.08,x:'Breite Türen, stufenlose Dusche'},
+o1:{c:'o',n:'Aussenkabine Classic',w:1,d:2,b:2,m2:16,pf:1,win:1,x:'Doppelbett, Fenster'},
+o2:{c:'o',n:'Aussenkabine Panorama',w:2,d:2,b:2,m2:31,pf:1.35,win:1,x:'Sofaecke, raumhohes Fenster'},
+b1:{c:'b',n:'Balkonkabine Kompakt',w:1,d:2,b:2,m2:13,bal:4,pf:.92,win:1,x:'Doppelbett, kleiner Balkon'},
+b2:{c:'b',n:'Balkonkabine Komfort',w:1,d:3,b:2,m2:20,bal:5,pf:1.04,win:1,x:'Doppelbett, Sofa, Balkon'},
+b3:{c:'b',n:'Balkonkabine Panorama',w:2,d:3,b:3,m2:41,bal:10,pf:1.28,win:1,x:'Doppelt breiter Balkon'},
+b4:{c:'b',n:'Balkonkabine barrierefrei',w:2,d:2,b:2,m2:27,bal:9,pf:1.12,win:1,x:'Viel Platz, schwellenloser Balkon'},
+f1:{c:'f',n:'Familienkabine innen',w:2,d:2,b:4,m2:31,pf:.85,x:'Elternbett und Stockbett'},
+f2:{c:'f',n:'Familienkabine mit Balkon',w:2,d:3,b:5,m2:43,bal:9,pf:1.12,win:1,x:'Getrenntes Kinderzimmer, zwei Bäder'},
+j1:{c:'j',n:'Junior-Suite',w:2,d:3,b:2,m2:42,bal:10,pf:1,win:1,x:'Wohnbereich, Badewanne'},
+j2:{c:'j',n:'Junior-Suite Deluxe',w:3,d:3,b:3,m2:64,bal:15,pf:1.3,win:1,x:'Getrennter Wohnbereich, Ankleide'},
+s1:{c:'s',n:'Suite',w:3,d:3,b:2,m2:64,bal:15,pf:1,win:1,x:'Schlafzimmer, Salon, Butler'},
+s2:{c:'s',n:'Grand Suite',w:4,d:3,b:4,m2:88,bal:20,pf:1.35,win:1,x:'Zwei Schlafzimmer, Esstisch'},
+p1:{c:'p',n:'Owner-Suite',w:5,d:3,b:4,m2:118,bal:26,pf:1,win:1,x:'Flügel, Whirlpool auf dem Balkon'}};
 const CATK=['i','o','b','f','j','s','p'];
 const CONCEPTS={budget:{n:'Budget',price:.8,food:11,crew:.35,pool:1.2,exp:42,onb:1.02,d:'Günstige Tickets, grosse Nachfrage, viele Extras kosten.'},classic:{n:'Klassisch',price:1,food:16,crew:.41,pool:1,exp:54,onb:1,d:'Das Standardprodukt der grossen Reedereien.'},premium:{n:'Premium',price:1.48,food:27,crew:.53,pool:.5,exp:66,onb:1.05,d:'Mehr Platz, besseres Essen, zahlungskräftige Gäste.'},luxus:{n:'Luxus',price:3.2,food:62,crew:.8,pool:.14,exp:80,onb:.5,d:'Alles inklusive, kleine Schiffe, sehr anspruchsvolle Gäste.'}};
 
@@ -225,14 +244,21 @@ W:{n:'Wasserpark',g:'Deck',col:'#12a0c9',cost:9500,w:.75,open:1,tip:'Familienmag
 V:{n:'Sportdeck',g:'Deck',col:'#f08c4a',cost:2700,w:.12,open:1,pass:1,tip:'Basketball, Klettern, Minigolf.'},
 G:{n:'Park / Garten',g:'Deck',col:'#79b451',cost:4200,w:.7,open:1,pass:1,tip:'Grünfläche mit echten Pflanzen, auch als offener Innenhof.'},
 O:{n:'Aussenpromenade',g:'Deck',col:'#e9cf9b',cost:1100,w:.05,pass:1,tip:'Rundgang an der frischen Luft, am Rand des Schiffs.'},
-N:{n:'Rettungsboot',g:'Technik & Crew',col:'#ff5a1f',cost:4800,w:.35,tip:'Ein Feld = halbes Boot, 75 Plätze. Muss an der Aussenwand liegen.'},
+N:{n:'Rettungsboot',g:'Technik & Crew',col:'#ff5a1f',cost:4800,w:.35,tip:'Vier Felder nebeneinander ergeben ein Boot mit 150 Plätzen. Muss an der Aussenwand liegen.'},
 C:{n:'Crewkabinen',g:'Technik & Crew',col:'#c9c1a9',cost:2100,w:.1,tip:'Unterkünfte für die Besatzung.'},
 T:{n:'Maschine & Technik',g:'Technik & Crew',col:'#8a8f91',cost:2600,w:1.0,tip:'Maschinenraum, gehört ganz nach unten. Laut.'},
 F:{n:'Lager & Kühlräume',g:'Technik & Crew',col:'#aeb0a3',cost:1300,w:.4,tip:'Proviant für die Reise.'},
 B:{n:'Kommandobrücke',g:'Technik & Crew',col:'#2b3f46',cost:15000,w:.15,tip:'Vorne und weit oben, über die ganze Breite.'},
 M:{n:'Bordspital',g:'Technik & Crew',col:'#f27d7d',cost:6200,w:.12,tip:'Pflicht: rund 20 m² pro 1000 Gäste.'},
+I:{n:'IT- & Satellitenzentrale',g:'Service',col:'#7f8fd0',cost:9500,w:.15,tip:'Nötig für Internet an Bord. Je mehr Fläche, desto mehr Gäste können gleichzeitig online sein.'},
+E:{n:'Gästeservice & Ausflugsschalter',g:'Service',col:'#e6b7a0',cost:5200,w:.1,pass:1,tip:'Verkauft Landausflüge und Pakete. Ohne Schalter buchen deutlich weniger Gäste dazu.'},
+Q:{n:'Fotostudio & Galerie',g:'Service',col:'#c9a7c7',cost:4600,w:.1,pass:1,tip:'Nötig für das Fotopaket.'},
+A:{n:'Spielhalle',g:'Unterhaltung',col:'#f0a53a',cost:5200,w:.1,tip:'Automaten und Simulatoren, beliebt bei Familien.'},
+U:{n:'Freiluftkino',g:'Deck',col:'#8c7bb8',cost:5200,w:.12,open:1,pass:1,tip:'Grosse Leinwand am Pool, Programm am Abend.'},
+Z:{n:'Treibstofftank',g:'Technik & Crew',col:'#6f5a48',cost:900,w:.75,tip:'Ein Feld fasst rund 24 m³. Bestimmt die Reichweite. Gehört nach unten.'},
+J:{n:'Wassertank & Entsalzung',g:'Technik & Crew',col:'#6fa9c4',cost:1900,w:1.0,tip:'Ein Feld speichert 20 m³ Trinkwasser und erzeugt auf See bis zu 14 m³ pro Tag.'},
 Y:{n:'Wäscherei & Service',g:'Technik & Crew',col:'#bdb9b0',cost:2600,w:.2,tip:'Ohne Wäscherei leidet der Service.'}};
-const NOISY={n:3,h:2,T:2.5,W:2.5,u:1,K:1.2,V:1.5,z:.6,k:.8};
+const NOISY={A:1.5,U:1.5,n:3,h:2,T:2.5,W:2.5,u:1,K:1.2,V:1.5,z:.6,k:.8};
 
 const YARDS=[{id:'pap',n:'Werft Papenburg (Ems)',loa:348,beam:48,q:1.06,price:1.07,wait:20,speed:1,d:'Schiffe müssen durch die Ems: höchstens 348 m Länge und 48 m Breite.'},{id:'tku',n:'Werft Turku (Finnland)',loa:370,beam:56,q:1.05,price:1.04,wait:26,speed:1.02,d:'Spezialist für die grössten Schiffe der Welt.'},{id:'mon',n:'Werft Monfalcone (Italien)',loa:345,beam:50,q:1.02,price:.99,wait:22,speed:1,d:'Grosser Werftverbund mit viel Erfahrung.'},{id:'naz',n:'Werft Saint-Nazaire (Frankreich)',loa:370,beam:56,q:1.04,price:1.02,wait:24,speed:.98,d:'Baut auch Schiffe der Megaklasse.'},{id:'rau',n:'Werft Rauma (Finnland)',loa:260,beam:34,q:1,price:.96,wait:10,speed:1.05,d:'Kleinere Werft mit kurzer Wartezeit.'},{id:'sha',n:'Werft Schanghai (China)',loa:340,beam:42,q:.94,price:.84,wait:14,speed:1.12,d:'Günstig, aber etwas geringere Bauqualität.'}];
 
@@ -240,3 +266,21 @@ const CHANNELS={tv:{n:'TV-Spots',cost:210000,pow:1.0,d:'Breite Wirkung, teuer. S
 const PROMOS={none:{n:'Keine Aktion'},early:{n:'Frühbucher-Rabatt (−10 % über 180 Tage)',d:'Füllt Schiffe früh und bringt Anzahlungen.'},drinks:{n:'Getränkepaket inklusive',d:'+14 % Nachfrage, weniger Bordumsatz.'},kids:{n:'Kinder reisen gratis',d:'+20 % Nachfrage im Juli, August und Dezember, kleinerer Durchschnittspreis.'},last:{n:'Last-Minute-Angebote (−25 % unter 45 Tagen)',d:'Füllt leere Kabinen, drückt langfristig das Preisimage.'}};
 const RIVALS=[['Aurelia Crociere',9,31000,62],['Nordstern Linie',7,16500,68],['Blue Meridian',14,52000,64],['Regatta Royale',5,4200,82],['Sol y Mar Cruceros',4,9800,55],['Albion & Orient',6,17800,66],['Hellas Island Lines',3,3600,52]];
 const SHIPNAMES=['Aurora Borealis','Stella Marina','Adriatica','Ocean Serenade','Belvedere','Magnolia','Sea Majesty','Corallo','Nordlicht','Lady Beatrice','Bella Vista','Astoria Star','Perla del Sur','Queen Ingrid','Meridiana','Silver Tern','Costa Brava Star','Odyssee','Tramontana','Albatros II','Kristina','Golden Compass','Azzurra','Saga Mermaid','Vega','Calypso Dream','Thalassa','Monarch of Kiel'];
+
+// ===== Verpflegung, Shows, Extras, Terminals =====
+const COUNTRY_P={ES:.92,PT:.9,IT:.97,GR:.9,TR:.78,HR:.92,ME:.82,AL:.75,SI:.95,FR:1.08,MC:1.4,MT:1,CY:.97,EG:.72,TN:.7,MA:.72,BG:.75,RO:.78,GI:1.02,BE:1.06,NL:1.04,DE:1.02,DK:1.24,SE:1.16,FI:1.14,EE:.96,LV:.92,LT:.9,PL:.84,NO:1.38,IS:1.55,FO:1.45,GB:1.1,IE:1.14,GG:1.25};
+const STO={frisch:{n:'Obst, Gemüse & Milch',sh:.24,sp:.06},fleisch:{n:'Fleisch & Fisch',sh:.38,sp:.012},trocken:{n:'Trockenwaren & Backen',sh:.14,sp:.001},getr:{n:'Getränke',sh:.24,sp:0}};
+// Gang, Name, Kosten pro Gast, Güte 1-10, Art
+const DISH=[['v','Tomatensuppe mit Basilikum',.5,4,'veg'],['v','Caesar Salad',.7,5,'veg'],['v','Bruschetta',.6,5,'veg'],['v','Vitello tonnato',1.5,7,'fleisch'],['v','Krabbencocktail',1.8,7,'fisch'],['v','Rindercarpaccio',1.9,8,'fleisch'],['v','Gebeizter Lachs mit Dill',1.7,8,'fisch'],['v','Jakobsmuscheln auf Erbsenpüree',3.4,9,'fisch'],['v','Hummerbisque',3.6,10,'fisch'],
+['h','Spaghetti Bolognese',1.3,4,'fleisch'],['h','Gemüselasagne',1.4,5,'veg'],['h','Hähnchenbrust mit Reis',1.8,5,'fleisch'],['h','Wiener Schnitzel',2.4,6,'fleisch'],['h','Pilzrisotto',1.9,7,'veg'],['h','Wolfsbarsch vom Grill',3.6,8,'fisch'],['h','Lammkarree mit Rosmarin',4.4,8,'fleisch'],['h','Auberginen-Moussaka',1.9,7,'veg'],['h','Rinderfilet mit Pfeffersauce',5.6,9,'fleisch'],['h','Steinbutt mit Beurre blanc',6.2,10,'fisch'],['h','Halber Hummer Thermidor',8.8,10,'fisch'],['h','Trüffel-Tagliolini',5.2,10,'veg'],
+['d','Fruchtsalat',.5,4,'veg'],['d','Glace mit heissen Beeren',.7,6,'veg'],['d','Tiramisu',.8,7,'veg'],['d','Schokoladenkuchen mit flüssigem Kern',1.1,8,'veg'],['d','Crème brûlée',1.1,8,'veg'],['d','Käseauswahl',2.1,8,'veg'],['d','Dessertvariation des Pâtissiers',2.6,10,'veg']];
+const BUFF={einfach:{n:'Einfaches Buffet',c:6.2,q:36,d:'Frühstück, Salate, zwei warme Gerichte.'},inter:{n:'Internationales Buffet',c:9.4,q:56,d:'Täglich wechselnde Länderküchen, Pizza und Grill.'},live:{n:'Buffet mit Live-Stationen',c:14.8,q:74,d:'Pasta, Wok und Grill werden vor den Gästen zubereitet.'},gourmet:{n:'Gourmet-Markthalle',c:27,q:92,d:'Meeresfrüchte, Sushi, Patisserie, beste Zutaten.'}};
+const MENU0=()=>[{id:1,n:'Spar-Menü',b:'einfach',d:[0,1,9,10,11,21,22]},{id:2,n:'Klassisches Menü',b:'inter',d:[1,2,3,11,12,13,14,22,23]},{id:3,n:'Premium-Menü',b:'live',d:[3,5,6,13,14,15,17,23,24,25]},{id:4,n:'Luxus-Menü',b:'gourmet',d:[6,7,8,17,18,19,20,25,26,27]}];
+const MEXP={budget:38,classic:56,premium:74,luxus:92},SEXP={budget:34,classic:48,premium:58,luxus:60},NEXP={budget:20,classic:35,premium:55,luxus:75};
+// Künstler: Ort th = Theater, lo = Bar/Lounge/Club
+const ACTS={pianist:{n:'Barpianist',o:'lo',q:48,c:2600,d:'Ruhige Musik für die Lounge.'},dj:{n:'DJ',o:'lo',q:52,c:3200,d:'Tanzen bis spät, am besten im Nachtclub.'},band:{n:'Live-Band (5 Personen)',o:'lo',q:68,c:9800,d:'Rock, Pop und Schlager.'},quiz:{n:'Quiz- und Spielabend',o:'lo',q:42,c:1400,d:'Moderiert vom Entertainment-Team.'},jazz:{n:'Jazz-Trio',o:'lo',q:64,c:7200,d:'Passt zu Premium- und Luxusgästen.'},film:{n:'Filmabend',o:'th',q:34,c:1200,d:'Günstige Füllung für ruhige Abende.'},comedy:{n:'Stand-up-Comedian',o:'th',q:60,c:8400,d:'Je nach Sprache der Gäste.'},magier:{n:'Zauberkünstler',o:'th',q:66,c:11500,d:'Beliebt bei Familien.'},akro:{n:'Akrobatik-Ensemble (12)',o:'th',q:80,c:29000,d:'Braucht ein grosses Theater ab 400 m².',m:400},musical:{n:'Musical-Ensemble (24)',o:'th',q:90,c:54000,d:'Das Aushängeschild. Theater ab 600 m².',m:600},klassik:{n:'Klassik-Quartett',o:'th',q:70,c:12500,d:'Für anspruchsvolles Publikum.'},star:{n:'Bekannter Gaststar',o:'th',q:97,c:92000,d:'Macht auch Werbung für die Reederei.'}};
+const SHOWPK={aus:{n:'Selber planen',a:[]},klein:{n:'Kleines Programm',a:['film','quiz','dj','pianist']},gut:{n:'Gutes Programm',a:['comedy','magier','band','dj','film']},top:{n:'Grosses Programm',a:['musical','akro','magier','band','jazz','dj']}};
+const NETS=[{n:'Kein Internet',q:0,i:0,m:0,d:'Gäste und Crew sind offline.'},{n:'Satellit Basis',q:26,i:180000,m:14000,d:'Reicht für Nachrichten, langsam.'},{n:'Satellit Plus',q:46,i:420000,m:34000,d:'Surfen und soziale Medien.'},{n:'Satellitennetz in tiefer Umlaufbahn',q:78,i:900000,m:62000,d:'Schnell genug für Videoanrufe.'},{n:'Tiefe Umlaufbahn doppelt, WLAN 7',q:96,i:1900000,m:118000,d:'Streaming für alle, auch auf See.'}];
+const PK=[['net1','Internet: Nachrichten',9,.34,1,'I','net'],['net2','Internet: Streaming-Paket',26,.2,3,'I','net3'],['drink','Getränkepaket Softdrinks',14,.22,4,'q',''],['drink2','Getränkepaket Premium',48,.17,19,'q',''],['spez','Spezialitäten-Pass (3 Abende)',12,.16,6,'r',''],['spa','Spa-Pass',18,.1,4,'w',''],['foto','Fotopaket',7,.14,1.5,'Q',''],['ausfl','Ausflugspaket',24,.2,13,'E',''],['kids','Kinderbetreuung am Abend',8,.07,3,'K',''],['prio','Priority: früher an Bord, reservierte Liege',9,.1,1,'E',''],['room','Zimmerservice rund um die Uhr',5,.13,2.5,'k',''],['game','Spielhallen-Karte',6,.08,.6,'A','']].map(a=>({id:a[0],n:a[1],p:a[2],t:a[3],c:a[4],r:a[5],x:a[6]}));
+const PK0=()=>Object.fromEntries(PK.map(p=>[p.id,{on:!['net2','prio','game'].includes(p.id),p:p.p}]));
+const TERMS={S:{n:'Kleines Terminal',cap:1500,cost:32e6,mon:165000,staff:45,sea:420000,t:240},M:{n:'Mittleres Terminal',cap:3500,cost:78e6,mon:370000,staff:110,sea:880000,t:330},L:{n:'Grosses Terminal',cap:6800,cost:165e6,mon:690000,staff:220,sea:1560000,t:450}};

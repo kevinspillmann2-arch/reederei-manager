@@ -1,0 +1,19 @@
+{
+  "name": "reederei-manager",
+  "productName": "Reederei Manager",
+  "version": "2.0.0",
+  "description": "Kreuzfahrt-Reederei als Wirtschaftssimulation",
+  "author": "Kevin Spillmann",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
+  "devDependencies": { "electron": "45.8.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "ch.kevinspillmann.reedereimanager",
+    "productName": "Reederei Manager",
+    "artifactName": "Reederei-Manager-${version}-${os}-${arch}.${ext}",
+    "files": ["main.js", "preload.js", "app/**/*", "build/icon.png"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": "always", "shortcutName": "Reederei Manager", "deleteAppDataOnUninstall": true, "language": "1031", "installerLanguages": ["de_DE"] },
+    "mac": { "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }], "identity": null, "category": "public.app-category.simulation-games" }
+  }
+}
