@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-14]
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -35,4 +35,3 @@ jobs:
           fail_on_unmatched_files: false
           files: |
             desktop/dist/*.exe
-            desktop/dist/*.dmg

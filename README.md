@@ -4,10 +4,10 @@ Browser-Spiel: Entwirf Kreuzfahrtschiffe in 3D Deck für Deck, plane Routen durc
 
 **Im Browser spielen:** https://kevinspillmann2-arch.github.io/reederei-manager/
 
-**Desktop-App für Windows und Mac:** https://github.com/kevinspillmann2-arch/reederei-manager/releases/latest
+**Desktop-App für Windows:** https://github.com/kevinspillmann2-arch/reederei-manager/releases/latest
 
 ## Spielstände in der Desktop-App
-Sie liegen als Dateien im App-Datenordner (Windows: `%APPDATA%\Reederei Manager\Spielstaende`, Mac: `~/Library/Application Support/Reederei Manager/Spielstaende`), jeweils mit Sicherungskopie. Gelöscht werden sie nur im Spiel nach Eingabe von LÖSCHEN oder unter Windows durch die Deinstallation.
+Sie liegen als Dateien im App-Datenordner (`%APPDATA%\Reederei Manager\Spielstaende`), jeweils mit Sicherungskopie. Gelöscht werden sie nur im Spiel nach Eingabe von LÖSCHEN oder durch die Deinstallation.
 
 ## Aufbau
 - `src/` Quellcode, neu bauen mit `cd src && python3 build.py`
