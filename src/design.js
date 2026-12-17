@@ -1,10 +1,13 @@
 // ===== Schiffsentwurf, Raster 3 x 3 m =====
 const CW=3,CA=9,DH=2.9,ZB=1.8;
 const cols=d=>Math.round(d.L/CW),rows=d=>Math.max(6,Math.round(d.B/CW));
-const SH0=()=>({bow:.21,bf:.6,st:.25,su:0,sf:.07,ta:1.8,tf:3.6});
+const SH0=()=>({bow:.21,bf:.6,st:.25,su:0,sf:.07,ta:1.8,tf:3.6,c:1});
+// Halbe Breite des Rumpfs auf Höhe des Hauptdecks: läuft vorne immer auf null zusammen
+const hullW=(d,x)=>{const b=1-d.sh.bow;return x<=b?1:x>=1?0:Math.pow(1-Math.pow((x-b)/(1-b),2),d.sh.bf)};
 // Halbe Breite (0..1) an Längsposition x (0 = Heck, 1 = Bug)
 function halfW(d,di,x){const s=d.sh,k=d.decks[di]||{};if(x<0||x>1)return 0;let y;if(di<d.hull){const b=1-s.bow-(di<2?.04:0);y=x<=b?1:Math.pow(Math.max(0,1-Math.pow((x-b)/(1-b),2)),s.bf+(di<2?.2:0));if(di<2&&x<.04)return 0}
  else{const n=di-d.hull,a=s.su+(n*s.ta-(k.fa||0))/d.L,f=1-s.sf-(n*s.tf-(k.ff||0))/d.L;if(x<a||x>f)return 0;const r=.1,b=f-r;y=x<=b?1:Math.pow(Math.max(0,1-Math.pow((x-b)/r,2)),.4)}
+ if(di>=d.hull&&s.c)y=Math.min(y,x>.55?hullW(d,Math.min(1,x+1.2/d.L)):1);
  const z=di<d.hull?x:x-(s.su+((di-d.hull)*s.ta-(k.fa||0))/d.L);if(s.st>0&&z<.03)y*=1-s.st*.5*Math.pow(1-z/.03,2);return y*(k.fw||1)}
 const _ext=new Map();
 function ext(d,di){const k=d.decks[di]||{};const key=[d.L,d.B,d.hull,di,k.fa||0,k.ff||0,k.fw||1,k.ov||'',Object.values(d.sh).join()].join('|');let o=_ext.get(key);if(o)return o;const C=cols(d),R=rows(d);o={C,R,top:new Int16Array(C).fill(-1),bot:new Int16Array(C).fill(-2),c0:C,c1:-1,in:new Uint8Array(C*R)};for(let c=0;c<C;c++)for(let r=0;r<R;r++){const hw=halfW(d,di,(c+.5)/C);const inn=k.ov?k.ov[r*C+c]==='1':hw>.08&&Math.abs(r+.5-R/2)/(R/2)<=hw;if(inn){o.in[r*C+c]=1;if(o.top[c]<0)o.top[c]=r;o.bot[c]=r;o.c0=Math.min(o.c0,c);o.c1=Math.max(o.c1,c)}}if(_ext.size>500)_ext.clear();_ext.set(key,o);return o}
@@ -18,9 +21,16 @@ function modCheck(d,di,g,t,c,r,o){const T=CABT[t],x=ext(d,di),[w,h]=foot(t,o),C=
 function modPut(d,di,g,t,c,r,o){const C=cols(d),[w,h]=foot(t,o);for(let a=0;a<w;a++)for(let b=0;b<h;b++)g[(r+b)*C+c+a]=CABT[t].c}
 // Beste Lage suchen, bei der das angeklickte Feld in der Kabine liegt
 function modFind(d,di,g,t,c,r){const R=rows(d);const os=r<R/2?[0,1,2,3]:[1,0,3,2];let why=null,wp=null;for(const o of os){const[w,h]=foot(t,o);for(let b=0;b<h;b++)for(let a=0;a<w;a++){const C0=c-a,R0=r-(o===1?h-1-b:b);const e=modCheck(d,di,g,t,C0,R0,o);if(!e)return{c:C0,r:R0,o};if(!why||/Tür/.test(e)){why=e;wp={c:C0,r:R0,o}}}}return{why,...wp}}
-function fillCab(d,di,k,list){const x=ext(d,di),g=[...k.g];let n=0;const put=(t,c,r,o)=>{if(modCheck(d,di,g,t,c,r,o))return false;modPut(d,di,g,t,c,r,o);k.m.push([t,c,r,o]);return true};
- for(const L of list){const T=CABT[L.t];for(const o of L.o){if(o<2){for(let c=Math.ceil(x.c0+(L.f0||0)*(x.c1-x.c0));c<=x.c0+(L.f1??1)*(x.c1-x.c0);){let ok=false,w=1;for(const t of L.mix?[L.mix[n%L.mix.length],L.t]:[L.t]){const[w1,h]=foot(t,o);const rs=T.win?[o===0?x.top[c]:x.bot[c]-h+1]:Array.from({length:x.R},(_,r)=>r);for(const r of rs)if(put(t,c,r,o)){ok=true;w=w1;if(T.win)break}if(ok)break}if(ok)n++;c+=ok&&T.win?w:1}}
-  else for(let r=0;r<x.R;r++){const[w]=foot(L.t,o);let c=o===2?0:x.C-1;while(c>=0&&c<x.C&&!inn(x,c,r))c+=o===2?1:-1;put(L.t,o===2?c:c-w+1,r,o)}}}
+// Kabinen setzen: beide Schiffsseiten spiegelgleich, Muster über alle Decks an denselben Spalten
+function fillCab(d,di,k,list){const x=ext(d,di),g=[...k.g],R=x.R;const ok=(t,c,r,o)=>!modCheck(d,di,g,t,c,r,o);const set=(t,c,r,o)=>{modPut(d,di,g,t,c,r,o);k.m.push([t,c,r,o])};
+ const pair=(t,c,r,o)=>{const h=foot(t,o)[1],r2=R-h-r,o2=o<2?1-o:o;if(r2===r){if(o<2||!ok(t,c,r,o))return false;set(t,c,r,o);return true}if(Math.abs(r2-r)<h||!ok(t,c,r,o)||!ok(t,c,r2,o2))return false;set(t,c,r,o);set(t,c,r2,o2);return true};
+ for(const L of list){const a=Math.ceil(x.c0+(L.f0||0)*(x.c1-x.c0)),b=x.c0+(L.f1??1)*(x.c1-x.c0),T=CABT[L.t];
+  if(L.o.includes(0)||L.o.includes(1)){const st=[];if(L.mix){let p=0;for(const t of L.mix){st[p]=t;p+=CABT[t].w}st.length=p}
+   const at=(t,c)=>{const h=CABT[t].d;if(T.win)return x.top[c]>=0&&pair(t,c,x.top[c],0);for(let r=0;r<=R/2;r++)if(pair(t,c,r,0)||pair(t,c,r,1))return true;return false};
+   for(let c=a;c<=b;){const t=st.length?st[c%st.length]:null;if(t&&t!==L.t&&at(t,c)){c+=CABT[t].w;continue}const y=at(L.t,c);if(!y&&T.win&&c>x.c0+.72*(x.c1-x.c0)&&x.top[c]>x.top[x.c0+(x.C>>1)])break;c+=y&&T.win?T.w:1}
+   // Schmaler Kern: nur eine Reihe passt, dann abschnittsweise abwechselnd an linken und rechten Gang
+   if(!T.win){let sd=0,run=0;for(let c=a;c<=b;c++){let hit=false;for(const o of[sd,1-sd]){for(let r=0;r<R&&!hit;r++)if(ok(L.t,c,r,o)&&(hit=true)&&(run===0||o===sd)){set(L.t,c,r,o);run=1;break}if(hit)break}if(hit)c+=T.w-1;else if(run){run=0;sd=1-sd}}}}
+  for(const o of[2,3])if(L.o.includes(o)){const h=T.w,w=T.d;const cAt=r=>{let c=o===2?0:x.C-1;while(c>=0&&c<x.C&&!inn(x,c,r))c+=o===2?1:-1;return o===2?c:c-w+1};if((R-h)%2===0){const r=(R-h)/2;const c=cAt(r);if(ok(L.t,c,r,o))set(L.t,c,r,o)}for(let r=Math.floor((R-h)/2);r>=0;r--){const c=cAt(r);if(c>=0&&c<x.C)pair(L.t,c,r,o)}}}
  k.g=g.join('')}
 function paint(d,di,fn){const x=ext(d,di),g=[];for(let r=0;r<x.R;r++)for(let c=0;c<x.C;c++){if(!x.in[r*x.C+c]){g.push(' ');continue}const e=Math.min(r-x.top[c],x.bot[c]-r);g.push(fn({c,r,e,f:(c-x.c0)/(x.c1-x.c0||1),me:Math.floor((x.bot[c]-x.top[c])/2),up:r<x.R/2,C:x.C,R:x.R,c0:x.c0,c1:x.c1})||'.')}return g}
 const stairCols=d=>{const C=cols(d);return C>=96?[.2,.47,.74]:C>=58?[.24,.68]:[.28,.62]};
@@ -41,11 +51,11 @@ technik:{n:'Maschinendeck',d:'Maschine, Treibstofftanks, Wassertanks',low:1,f:P_
 versorgung:{n:'Versorgungsdeck',d:'Lager, Wäscherei, Technik, Tanks',low:1,f:P_((d,i)=>stamp(d,i,paint(d,i,k=>k.e===2||k.e===6?'c':k.f<.28?'T':k.f<.36?'J':k.f<.66?'F':k.f<.74?'Y':'C'),2))},
 crew:{n:'Crewdeck',d:'Crewkabinen mit Bordspital',low:1,f:P_((d,i)=>stamp(d,i,paint(d,i,k=>k.e===2||k.e===6?'c':k.f>.5&&k.f<.55?'M':k.f>.38&&k.f<.44?'Y':'C'),2))},
 aussen:{n:'Kabinendeck mit Fenstern',d:'Aussenkabinen Classic und Panorama, innen Innenkabinen',cab:1,f:(d,i)=>cabDeck(d,i,{D:2,out:[{t:'o2',o:[2,3]},{t:'o1',mix:['o1','o1','o1','o2'],o:[0,1]}]})},
-balkon:{n:'Kabinendeck mit Balkonen',d:'Komfort- und Panorama-Balkonkabinen, innen Innenkabinen',cab:1,f:(d,i)=>cabDeck(d,i,{out:[{t:'b2',o:[2,3]},{t:'b2',mix:['b2','b2','b2','b3'],o:[0,1]}]})},
-kompakt:{n:'Balkondeck Kompakt',d:'Viele kleinere Balkonkabinen und grosse Innenkabinen',cab:1,f:(d,i)=>cabDeck(d,i,{D:2,out:[{t:'b4',o:[2,3]},{t:'b1',mix:['b1','b1','b1','b1','b1','b1','b4'],o:[0,1]},{t:'i2',o:[0,1],f0:.3,f1:.44}]})},
-familie:{n:'Familien-Kabinendeck',d:'Familienkabinen mit Balkon, Kinderclub und Spielhalle in der Mitte',cab:1,f:(d,i)=>cabDeck(d,i,{core:f=>f>.51&&f<.62?'K':f>=.62&&f<.69?'A':0,out:[{t:'b2',o:[2,3]},{t:'f2',o:[0,1],f1:.45},{t:'b2',o:[0,1]},{t:'f1',o:[0,1],f0:.25,f1:.45}]})},
-junior:{n:'Junior-Suiten-Deck',d:'Junior-Suiten in zwei Grössen und Balkonkabinen',cab:1,f:(d,i)=>cabDeck(d,i,{out:[{t:'j2',o:[2,3]},{t:'j1',mix:['j1','j1','j1','j2'],o:[0,1],f1:.55},{t:'b2',o:[0,1]}]})},
-suiten:{n:'Suitenbereich',d:'Suiten, Grand Suiten, Owner-Suiten, eigene Lounge und Restaurant',cab:1,f:(d,i)=>cabDeck(d,i,{inn:0,core:f=>f<.2?'Y':f<.34?'R':f<.4?'k':f<.46?'Y':f<.73?'L':'Y',out:[{t:'s1',o:[2,3]},{t:'p1',o:[0,1],f0:.03,f1:.05},{t:'s2',o:[0,1],f0:.8},{t:'s1',mix:['s1','s1','s1','s2'],o:[0,1]},{t:'j1',o:[0,1]}]})},
+balkon:{n:'Kabinendeck mit Balkonen',d:'Komfort- und Panorama-Balkonkabinen, innen Innenkabinen',cab:1,f:(d,i)=>cabDeck(d,i,{out:[{t:'b2',o:[2]},{t:'o1',o:[3]},{t:'b2',mix:['b2','b2','b2','b3'],o:[0,1]}]})},
+kompakt:{n:'Balkondeck Kompakt',d:'Viele kleinere Balkonkabinen und grosse Innenkabinen',cab:1,f:(d,i)=>cabDeck(d,i,{D:2,out:[{t:'b4',o:[2]},{t:'o1',o:[3]},{t:'b1',mix:['b1','b1','b1','b1','b1','b1','b4'],o:[0,1]},{t:'i2',o:[0,1],f0:.3,f1:.44}]})},
+familie:{n:'Familien-Kabinendeck',d:'Familienkabinen mit Balkon, Kinderclub und Spielhalle in der Mitte',cab:1,f:(d,i)=>cabDeck(d,i,{core:f=>f>.51&&f<.62?'K':f>=.62&&f<.69?'A':0,out:[{t:'b2',o:[2]},{t:'o1',o:[3]},{t:'f2',o:[0,1],f1:.45},{t:'b2',o:[0,1]},{t:'f1',o:[0,1],f0:.25,f1:.45}]})},
+junior:{n:'Junior-Suiten-Deck',d:'Junior-Suiten in zwei Grössen und Balkonkabinen',cab:1,f:(d,i)=>cabDeck(d,i,{out:[{t:'j2',o:[2]},{t:'o2',o:[3]},{t:'j1',mix:['j1','j1','j1','j2'],o:[0,1],f1:.55},{t:'b2',o:[0,1]}]})},
+suiten:{n:'Suitenbereich',d:'Suiten, Grand Suiten, Owner-Suiten, eigene Lounge und Restaurant',cab:1,f:(d,i)=>cabDeck(d,i,{inn:0,core:f=>f<.2?'Y':f<.34?'R':f<.4?'k':f<.46?'Y':f<.73?'L':'Y',out:[{t:'s1',o:[2]},{t:'o2',o:[3]},{t:'p1',o:[0,1],f0:.03,f1:.05},{t:'s2',o:[0,1],f0:.8},{t:'s1',mix:['s1','s1','s1','s2'],o:[0,1]},{t:'j1',o:[0,1]}]})},
 bruecke:{n:'Brückendeck',d:'Balkonkabinen und ganz vorne die Kommandobrücke',cab:1,f:(d,i)=>cabDeck(d,i,{bridge:1,out:[{t:'b2',o:[2]},{t:'b2',o:[0,1]}]})},
 promenade:{n:'Unterhaltungsdeck',d:'Theater, Casino, Shops, Atrium, Bars, Gästeservice',pub:1,f:P_((d,i)=>stamp(d,i,paint(d,i,seg([[0,.16,'r','q'],[.16,.28,'q','n'],[.28,.37,'x','x'],[.37,.41,'Q','E'],[.41,.55,'a','a'],[.55,.58,'I','y'],[.58,.66,'y','x'],[.66,.8,'z','q'],[.8,1.01,'h']]))))},
 gastro:{n:'Restaurantdeck',d:'Hauptrestaurant, Küche, Spezialitäten, Theater unten',pub:1,f:P_((d,i)=>stamp(d,i,paint(d,i,seg([[0,.23,'m','m'],[.23,.36,'k','k'],[.36,.4,'r','E'],[.4,.54,'a','a'],[.54,.57,'r','I'],[.57,.66,'r','q'],[.66,.8,'m','y'],[.8,1.01,'h']]))))},
@@ -54,7 +64,7 @@ lido:{n:'Pooldeck (Lido)',d:'Pools unter freiem Himmel, Buffet, Spa und Fitness'
 ring:{n:'Oberes Sonnendeck',d:'Umlaufendes Sonnendeck mit Öffnung über den Pools',pub:1,open:1,f:P_((d,i)=>ringG(d,i))},
 aqua:{n:'Wasserpark & Sport',d:'Rutschen, Sportplatz, Freiluftkino, Öffnung über den Pools',pub:1,open:1,f:P_((d,i)=>{const C=cols(d);return ringG(d,i).map((v,q)=>{const f=(q%C)/C;return v==='V'&&f<.17?'W':v==='q'?(f>.84?'K':'q'):v})})},
 suitensonne:{n:'Privates Suitendeck',d:'Exklusives Sonnendeck und Lounge für Suitengäste, vorne',pub:1,open:1,f:P_((d,i)=>{const C=cols(d);return ringG(d,i).map((v,q)=>{const f=(q%C)/C;return v==='q'?'L':f>.7&&v==='S'?'D':v})})},
-park:{n:'Promenade mit Garten',d:'Offener Park in der Mitte, aussen Balkonkabinen, innen Restaurants',pub:1,open:1,f:(d,i)=>cabDeck(d,i,{inn:0,core:(f,r,R)=>f>.25&&f<.7?(Math.abs(r+.5-R/2)<(R/2-4)*.62?'G':'r'):'Y',out:[{t:'b2',o:[0,1,2,3]}]})},
+park:{n:'Promenade mit Garten',d:'Offener Park in der Mitte, aussen Balkonkabinen, innen Restaurants',pub:1,open:1,f:(d,i)=>cabDeck(d,i,{inn:0,core:(f,r,R)=>f>.25&&f<.7?(Math.abs(r+.5-R/2)<(R/2-4)*.62?'G':'r'):'Y',out:[{t:'b2',o:[0,1,2]},{t:'o1',o:[3]}]})},
 leer:{n:'Leeres Deck',d:'Alles selbst zeichnen, nur die Treppen sind schon da',f:P_((d,i)=>stamp(d,i,paint(d,i,()=>'.')))}};
 const ringG=(d,i)=>{const x=ext(d,i),C=x.C;return stamp(d,i,paint(d,i,k=>k.f>.33&&k.f<.72&&k.e>=(k.R>=12?3:2)?'.':k.f<.28?'V':k.f>.8?'q':k.f>.72&&k.f<.78?'U':'S')).map((v,q)=>{const f=(q%C)/C;return v==='t'&&f>.42&&f<.58?'.':v})};
 const HULLS={boutique:{n:'Boutique',L:170,B:24,nd:10,hull:4,kn:18,d:'Rund 500 Gäste. Kommt in fast jeden Hafen.'},klein:{n:'Mittelklein',L:215,B:28,nd:12,hull:4,kn:20,d:'Rund 1100 Gäste. Flexibel und persönlich.'},mittel:{n:'Panamax',L:290,B:32.2,nd:14,hull:5,kn:21,d:'Rund 2200 Gäste. Der klassische Allrounder.'},gross:{n:'Post-Panamax',L:325,B:40,nd:17,hull:5,kn:21,d:'Rund 4000 Gäste. Wirtschaftlich, aber nicht überall erlaubt.'},mega:{n:'Megaschiff',L:355,B:48,nd:20,hull:6,kn:22,d:'Rund 6000 Gäste. Nur für die grössten Häfen.'}};
@@ -104,6 +114,7 @@ function analyse(d){const C=cols(d),R=rows(d),n=d.decks.length,G=d.decks.map(k=>
  if(gm<.8)I('err',`Das Schiff ist instabil (GM ${gm.toFixed(1)} m). Breiter bauen, weniger Decks oder schwere Räume nach unten.`);else if(gm<1)I('warn',`Knappe Stabilität (GM ${gm.toFixed(1)} m).`);else if(gm>7)I('warn',`Sehr steif (GM ${gm.toFixed(1)} m), das Schiff rollt ruckartig.`);if(f.ruhe<60)I('warn',`${noisy} Kabinen liegen neben lauten Räumen.`);
  const eng=ENGINES[d.eng],size=1+9000/(gt+16000);const cost=Math.round((roomCost*CA*size*.98+kw*1250+eng.cost*1e6*(.35+kw/60000)+(d.shore?3.5e6:0)+(d.batt?38e6:0)+(d.pods?18e6:0)+12e6)/1e5)*1e5;
  return{gt,berths,maxPax,cabins:cab,beds,pf,types,cabT,draft,air,gm,kw,disp,crewNeed,crewSpace,seats:Math.round(seats),boatCap,techNeed:Math.round(techNeed),cost,f,q,issues,bad,cnt,regions,areas,fuelCap,waterCap,waterGen,foodCap,rangeD,dayT,months:Math.round(15+gt/11000+(d.eng==='lng'||d.eng==='meoh'?2:0)),sr,walk:aw}}
+const FUNK={klassisch:'Klassisch, schräg',doppel:'Zwei schlanke Kamine',turm:'Moderner Turm',flosse:'Mit Flügeln'};
 const PATS={uni:'Einfarbig',linie:'Streifen',doppel:'Doppelstreifen',welle:'Welle am Bug',farbband:'Farbiges Unterschiff',keil:'Schräger Keil am Heck'};
 const FONTS=['Barlow','Playfair Display','Pacifico','Cinzel','Montserrat','Lobster'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
