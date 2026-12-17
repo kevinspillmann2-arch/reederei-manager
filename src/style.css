@@ -55,3 +55,6 @@ ul.iss{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}ul
 
 #nav button{font-size:15px;white-space:nowrap;gap:10px;padding:5px 11px;min-height:38px}#nav .ng{padding:6px 12px 0}.pal button.btn{border:0;border-radius:8px;background:var(--soft2);display:block;min-height:36px;padding:4px 11px}.pal button.btn.on{background:light-dark(#0d6472,#1b7a89);color:#fff}.dz{grid-template-columns:200px minmax(0,1fr)}
 @media(max-width:1000px){.dz{grid-template-columns:minmax(0,1fr)}}@media(max-width:860px){#nav button{min-height:42px}}
+
+.card .facts{grid-template-columns:1fr 1fr}.facts.ten{grid-template-columns:repeat(5,1fr)}@media(max-width:700px){.facts.ten{grid-template-columns:repeat(2,1fr)}}
+.row[style*=nowrap]>.btn{flex-shrink:0}

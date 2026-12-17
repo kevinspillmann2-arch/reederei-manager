@@ -29,8 +29,8 @@ jobs:
       - name: Download veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0
-          name: Reederei Manager 2.0
+          tag_name: v2.1.0
+          name: Reederei Manager 2.1
           make_latest: true
           fail_on_unmatched_files: false
           files: |

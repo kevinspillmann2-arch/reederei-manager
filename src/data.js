@@ -207,7 +207,7 @@ s1:{c:'s',n:'Suite',w:3,d:3,b:2,m2:64,bal:15,pf:1,win:1,x:'Schlafzimmer, Salon, 
 s2:{c:'s',n:'Grand Suite',w:4,d:3,b:4,m2:88,bal:20,pf:1.35,win:1,x:'Zwei Schlafzimmer, Esstisch'},
 p1:{c:'p',n:'Owner-Suite',w:5,d:3,b:4,m2:118,bal:26,pf:1,win:1,x:'Flügel, Whirlpool auf dem Balkon'}};
 const CATK=['i','o','b','f','j','s','p'];
-const CONCEPTS={budget:{n:'Budget',price:.8,food:11,crew:.35,pool:1.2,exp:42,onb:1.02,d:'Günstige Tickets, grosse Nachfrage, viele Extras kosten.'},classic:{n:'Klassisch',price:1,food:16,crew:.41,pool:1,exp:54,onb:1,d:'Das Standardprodukt der grossen Reedereien.'},premium:{n:'Premium',price:1.48,food:27,crew:.53,pool:.5,exp:66,onb:1.05,d:'Mehr Platz, besseres Essen, zahlungskräftige Gäste.'},luxus:{n:'Luxus',price:3.2,food:62,crew:.8,pool:.14,exp:80,onb:.5,d:'Alles inklusive, kleine Schiffe, sehr anspruchsvolle Gäste.'}};
+const CONCEPTS={budget:{n:'Budget',price:.8,food:11,crew:.35,pool:1.2,exp:42,onb:1.02,d:'Günstige Tickets, grosse Nachfrage, viele Extras kosten.'},classic:{n:'Klassisch',price:1,food:16,crew:.41,pool:1,exp:54,onb:1,d:'Das Standardprodukt der grossen Reedereien.'},premium:{n:'Premium',price:1.4,food:27,crew:.53,pool:.5,exp:66,onb:1.05,d:'Mehr Platz, besseres Essen, zahlungskräftige Gäste.'},luxus:{n:'Luxus',price:2.75,food:62,crew:.8,pool:.1,exp:80,onb:.5,d:'Alles inklusive, kleine Schiffe, sehr anspruchsvolle Gäste.'}};
 
 // Raumtypen: Zeichen -> {Name, Gruppe, Farbe, €/m², t/m², Tiefe}
 const ROOMS={

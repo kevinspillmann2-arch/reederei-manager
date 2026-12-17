@@ -1,7 +1,7 @@
 {
   "name": "reederei-manager",
   "productName": "Reederei Manager",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Kreuzfahrt-Reederei als Wirtschaftssimulation",
   "author": "Kevin Spillmann",
   "main": "main.js",
